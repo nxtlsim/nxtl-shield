@@ -48,8 +48,8 @@ Generate a password on your device, copy it in one tap, and optionally check whe
 
 - **Web app:** open [https://nxtlsim.github.io/nxtl-shield/](https://nxtlsim.github.io/nxtl-shield/) and use Install or Add to Home Screen when your browser offers it.
 - **Hugging Face Space:** [https://nxtl-esim-nxtl-shield.static.hf.space/](https://nxtl-esim-nxtl-shield.static.hf.space/)
-- **Chromium extension:** download [nxtl-shield-chromium.zip](https://github.com/nxtlsim/nxtl-shield/releases/latest/download/nxtl-shield-chromium.zip), then in chrome://extensions turn on Developer mode and choose Load unpacked.
-- **Firefox extension:** install the signed [nxtl-shield-firefox.xpi](https://github.com/nxtlsim/nxtl-shield/releases/latest/download/nxtl-shield-firefox.xpi).
+- **Chromium extension:** install from the [Chrome Web Store](https://chromewebstore.google.com/detail/nxtl-shield/gkppgaicgplgiegackgnehjejdfghokb), or download [nxtl-shield-chromium.zip](https://github.com/nxtlsim/nxtl-shield/releases/latest/download/nxtl-shield-chromium.zip), then in chrome://extensions turn on Developer mode and choose Load unpacked.
+- **Firefox extension:** install from [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/nxtl-shield/), or use the signed [nxtl-shield-firefox.xpi](https://github.com/nxtlsim/nxtl-shield/releases/latest/download/nxtl-shield-firefox.xpi).
 
 ## Windows one-click Safe DNS
 
@@ -94,6 +94,7 @@ Licence: GPL-3.0-or-later. Third-party lists and libraries keep their own licenc
 
 - Live web app: https://nxtlsim.github.io/nxtl-shield/
 - Hugging Face Space: https://nxtl-esim-nxtl-shield.static.hf.space/
-- Firefox add-on (unlisted): https://addons.mozilla.org/en-US/firefox/addon/nxtl-shield/
+- Chrome Web Store: https://chromewebstore.google.com/detail/nxtl-shield/gkppgaicgplgiegackgnehjejdfghokb
+- Firefox Add-ons: https://addons.mozilla.org/en-US/firefox/addon/nxtl-shield/
 - Source: https://github.com/nxtlsim/nxtl-shield
 - NXTL eSIM: https://nxtlsim.com
