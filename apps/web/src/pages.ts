@@ -1151,16 +1151,25 @@ export async function pageExtension(): Promise<HTMLElement> {
       ]),
       isFirefox ? h("span", { class: "pill ok" }, ["Your current browser"]) : "",
     ]),
-    h("p", { class: "muted" }, ["Install the signed extension (.xpi) directly into Firefox in one click."]),
+    h("p", { class: "muted" }, ["Install from Firefox Add-ons, or download the signed file from GitHub."]),
     h("div", { class: "row", style: "margin-top: var(--sp-4);" }, [
       h("a", {
         class: "btn primary lg",
+        href: "https://addons.mozilla.org/en-US/firefox/addon/nxtl-shield/",
+        target: "_blank",
+        rel: "noreferrer",
+      }, [
+        createIcon("download", 18),
+        "Firefox Add-ons",
+      ]),
+      h("a", {
+        class: "btn lg",
         href: "https://github.com/nxtlsim/nxtl-shield/releases/latest/download/nxtl-shield-firefox.xpi",
         target: "_blank",
         rel: "noreferrer",
       }, [
         createIcon("download", 18),
-        "Add to Firefox",
+        "Download from GitHub",
       ]),
     ]),
   ]);
@@ -1183,16 +1192,25 @@ export async function pageExtension(): Promise<HTMLElement> {
       ]),
       !isFirefox ? h("span", { class: "pill ok" }, ["Your current browser"]) : "",
     ]),
-    h("p", { class: "muted" }, ["Download the package (.zip) from our latest release and load it in 4 quick steps:"]),
-    h("div", { style: "margin: var(--sp-4) 0;" }, [
+    h("p", { class: "muted" }, ["Install from the Chrome Web Store. You can also download the package and load it in a few steps."]),
+    h("div", { class: "row", style: "margin: var(--sp-4) 0;" }, [
       h("a", {
         class: "btn primary lg",
+        href: "https://chromewebstore.google.com/detail/nxtl-shield/gkppgaicgplgiegackgnehjejdfghokb",
+        target: "_blank",
+        rel: "noreferrer",
+      }, [
+        createIcon("download", 18),
+        "Chrome Web Store",
+      ]),
+      h("a", {
+        class: "btn lg",
         href: "https://github.com/nxtlsim/nxtl-shield/releases/latest/download/nxtl-shield-chromium.zip",
         target: "_blank",
         rel: "noreferrer",
       }, [
         createIcon("download", 18),
-        "Download for Chrome",
+        "Download from GitHub",
       ]),
     ]),
     h("ol", { class: "stepper-list" }, [
