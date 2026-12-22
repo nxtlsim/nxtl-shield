@@ -285,7 +285,7 @@ test("finishing touch UI checks: home steps, hero check button, eSIM card, share
 
   // 5. Footer uses the new sentence and contains Share Shield
   const footer = page.locator("footer.site");
-  await expect(footer).toContainText("All tools are free. NXTL eSIM is our travel data service.");
+  await expect(footer).toContainText("All tools are free. Built by NXTL eSIM — pay-as-you-go Global eSIM for 180+ countries.");
   await expect(footer.locator('a[href="#/share-app"]')).toHaveText("Share Shield");
 
   // 6. Navigate to #/share-app

@@ -190,7 +190,11 @@ async function render() {
   const footer = h("footer", { class: "site" }, [
     h("div", { class: "wrap" }, [
       h("p", {}, [
-        "All tools are free. NXTL eSIM is our travel data service.",
+        "All tools are free. Built by ",
+        h("a", { href: "https://nxtlsim.com/?utm_source=github&utm_medium=tool&utm_campaign=nxtl-shield", target: "_blank", rel: "noopener" }, ["NXTL eSIM"]),
+        " — pay-as-you-go ",
+        h("a", { href: "https://nxtlsim.com/product/global-esim/?utm_source=github&utm_medium=tool&utm_campaign=nxtl-shield", target: "_blank", rel: "noopener" }, ["Global eSIM"]),
+        " for 180+ countries.",
       ]),
       h("p", {}, [
         h("a", { href: "https://github.com/nxtlsim/nxtl-shield", target: "_blank", rel: "noreferrer", "aria-label": "Source code (GPLv3)" }, ["Source code"]),
