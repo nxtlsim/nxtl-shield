@@ -5,7 +5,7 @@
     "badware": "Host anchors from uBlock uAssets badware.txt. Included when the rule has no options, or only doc/all plus an optional reason. Rules with domain=, to=, ipaddress=, or resource-type limits are omitted so Shield does not widen them. Tag doc = upstream $doc (document only). Tag all = whole-host anchor.",
     "tif": "Every plain ||host^ anchor in HaGeZi TIF mini (no options, no path). The manual checker uses this full list. The extension uses a size-capped prefix split across static rulesets; see apps/extension build.",
     "trackers": "Host anchors from EasyList and EasyPrivacy that map cleanly to ||host^ declarativeNetRequest rules, plus a short list of major ad and tracker networks. The extension packs as many of these as fit in the shared 30,000 static-rule budget after threat rules. Not used as a malware verdict.",
-    "omittedBadwareRules": 19
+    "omittedBadwareRules": 18
   },
   "sources": [
     {
@@ -15,9 +15,9 @@
       "licence": "GPL-3.0",
       "licenceUrl": "https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE",
       "retrieved": "2026-11-09",
-      "upstreamModified": "Mon, 09 Nov 2026 11:02:43 +0000",
+      "upstreamModified": "Tue, 29 Dec 2026 13:06:44 +0000",
       "expiryHint": "5 days",
-      "hosts": 3318
+      "hosts": 3249
     },
     {
       "id": "hagezi-tif-mini",
@@ -28,7 +28,7 @@
       "retrieved": "2026-11-09",
       "upstreamModified": null,
       "expiryHint": "8 hours",
-      "hosts": 187016,
+      "hosts": 130345,
       "inputsNote": "HaGeZi FAQ says aggregated inputs carry their own terms. Per-input terms were UNVERIFIED on 2026-11-09."
     },
     {
@@ -40,7 +40,7 @@
       "attribution": "The EasyList authors (https://easylist.to/)",
       "retrieved": "2026-11-10",
       "expiryHint": "4 days",
-      "hosts": 47357
+      "hosts": 47795
     },
     {
       "id": "easylist-hosts",
@@ -51,12 +51,12 @@
       "attribution": "The EasyList authors (https://easylist.to/)",
       "retrieved": "2026-11-10",
       "expiryHint": "4 days",
-      "hosts": 47509
+      "hosts": 57508
     }
   ],
   "sha256": {
-    "badware-hosts.txt": "c5acc097ddae5148b277071425abb65f33e1e6949d736356f282a53800e981bc",
-    "tif-hosts.txt": "bb6628d45616a5eb28eda2fad792bb3187f2151d19cd86ef084dcafbfae336ee",
-    "tracker-hosts.txt": "02dc95bc2a837c3456e7842c124e8bbe15eb8ac663164f8770af25c643cb9f16"
+    "badware-hosts.txt": "194b6cc702e695e47735aaf10ba96bfe241630813e5253dedabc5810760a50c2",
+    "tif-hosts.txt": "5fde6bad976093b8c82da4ac7111895d10038afeb8c8327c88c282b735ab085e",
+    "tracker-hosts.txt": "b84d0e4bea3269725ef5596d40ad5223f2aaf2374784dfa36742366bb6cfce0d"
   }
 }
