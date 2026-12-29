@@ -30,8 +30,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          if [[ -n $(git status --porcelain packages/core/data/ apps/web/public/lists/) ]]; then
-            git add packages/core/data/ apps/web/public/lists/ apps/extension/
+          # apps/web/public/lists is a symlink to packages/core/data. Git rejects
+          # pathspecs that walk through a symlink ("beyond a symbolic link").
+          if [[ -n $(git status --porcelain -- packages/core/data apps/extension) ]]; then
+            git add -- packages/core/data apps/extension
             git commit -m "Auto-update threat lists and extension rules [skip ci]"
             git push origin main
           else

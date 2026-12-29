@@ -132,9 +132,9 @@
       "name": "Threat blocking in the browser",
       "userStatus": "needs_setup",
       "implementationStatus": "implemented-but-not-device-verified",
-      "summary": "The extension can warn on a capped copy of the bundled threat lists.",
+      "summary": "The extension can warn on a capped copy of the bundled threat lists, split across static rulesets.",
       "scope": "This browser, after you turn the extension on.",
-      "limitations": "The manual checker uses the full snapshot. The extension stays under the browser’s static-rule budget.",
+      "limitations": "The manual checker uses the full snapshot. Chromium and Firefox share a 30,000 static-rule budget.",
       "costOwner": "No fee."
     },
     {

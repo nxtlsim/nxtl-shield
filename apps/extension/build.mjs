@@ -30,8 +30,16 @@ const APP_ORIGINS = [
   "http://127.0.0.1/*",
 ];
 
-function manifest(target) {
-  const rules = target === "chromium" ? "threats.chromium.json" : "threats.firefox.json";
+function loadMeta() {
+  return JSON.parse(readFileSync(join(here, "generated/meta.json"), "utf8"));
+}
+
+function manifest(target, meta) {
+  const threatResources = meta.threatRulesets.map((ruleset) => ({
+    id: ruleset.id,
+    enabled: true,
+    path: `rules/${ruleset.packed}`,
+  }));
   const body = {
     ...shared,
     background:
@@ -41,10 +49,10 @@ function manifest(target) {
     permissions: target === "chromium" ? [...shared.permissions, "contentSettings"] : shared.permissions,
     declarative_net_request: {
       rule_resources: [
-        { id: "threats", enabled: true, path: "rules/threats.json" },
-        { id: "trackers", enabled: true, path: "rules/trackers.json" },
-        { id: "cleaning", enabled: true, path: "rules/cleaning.json" },
+        ...threatResources,
         { id: "dns-probe", enabled: true, path: "rules/dns-probe.json" },
+        { id: "cleaning", enabled: true, path: "rules/cleaning.json" },
+        { id: "trackers", enabled: true, path: "rules/trackers.json" },
       ],
     },
     content_scripts: [
@@ -73,10 +81,10 @@ function manifest(target) {
       gecko_android: { strict_min_version: "115.0" },
     };
   }
-  return { body, rules };
+  return body;
 }
 
-async function pack(target) {
+async function pack(target, meta) {
   const dist = join(here, target === "chromium" ? "dist-chromium" : "dist-firefox");
   rmSync(dist, { recursive: true, force: true });
   mkdirSync(join(dist, "rules"), { recursive: true });
@@ -97,9 +105,12 @@ async function pack(target) {
   cpSync(join(here, "src/popup.html"), join(dist, "popup.html"));
   cpSync(join(here, "src/warning.html"), join(dist, "warning.html"));
   cpSync(join(here, "icons"), join(dist, "icons"), { recursive: true });
-  const { body, rules } = manifest(target);
+  const body = manifest(target, meta);
   writeFileSync(join(dist, "manifest.json"), JSON.stringify(body, null, 2));
-  cpSync(join(here, "generated", rules), join(dist, "rules/threats.json"));
+  for (const ruleset of meta.threatRulesets) {
+    const source = target === "chromium" ? ruleset.chromium : ruleset.firefox;
+    cpSync(join(here, "generated", source), join(dist, "rules", ruleset.packed));
+  }
   cpSync(join(here, "generated/trackers.json"), join(dist, "rules/trackers.json"));
   cpSync(join(here, "generated/cleaning.json"), join(dist, "rules/cleaning.json"));
   cpSync(join(here, "generated/dns-probe.json"), join(dist, "rules/dns-probe.json"));
@@ -115,7 +126,12 @@ async function pack(target) {
   console.log("packed", target, dist);
 }
 
-await pack("chromium");
-await pack("firefox");
-const meta = JSON.parse(readFileSync(join(here, "generated/meta.json"), "utf8"));
-if (meta.threatRules > 20000) throw new Error("rule cap exceeded");
+const meta = loadMeta();
+if (meta.threatRules > meta.cap) throw new Error("threat rule cap exceeded");
+if (meta.totalStaticRules > meta.staticRuleBudget) throw new Error("static rule budget exceeded");
+if (meta.threatRulesets.some((ruleset) => ruleset.rules > meta.rulesetShardSize)) {
+  throw new Error("threat ruleset shard exceeded");
+}
+
+await pack("chromium", meta);
+await pack("firefox", meta);

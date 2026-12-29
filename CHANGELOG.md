@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The weekly threat-list workflow can commit refreshed snapshots again. It no longer asks Git to add `apps/web/public/lists`, which is a symlink.
+- Extension threat rules now fill a 24,000-rule cap, split across enabled static rulesets, and stay inside the 30,000-rule budget shared by Chromium and Firefox. Extra upstream hosts are skipped instead of failing the build.
+
 ## 0.6.3
 
 - Same features as 0.6.2. This is the first version listed on Firefox Add-ons.

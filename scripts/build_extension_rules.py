@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -12,7 +13,20 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 CHROME_ID = "aihdikogmaekjmanjhdmeanhhfhiblmm"
 TEST_HOST = "blocked.nxtl-shield-test.invalid"
-CAP = 20000
+
+# Firefox treats GUARANTEED_MINIMUM_STATIC_RULES (30,000) as a hard cap and
+# silently drops any enabled ruleset that would exceed it. Chrome guarantees
+# the same 30,000 rules per extension. Stay inside that shared budget so both
+# browsers can enable threats, trackers, cleaning, and the DNS probe together.
+STATIC_RULE_BUDGET = int(os.environ.get("NXTL_STATIC_RULE_BUDGET", "30000"))
+# Leave room for tracker, cleaning, and probe rules while still running more
+# threat rules than the previous 20,000 cap.
+THREAT_RULE_CAP = int(os.environ.get("NXTL_THREAT_RULE_CAP", "24000"))
+# Keep each static ruleset modest and well under enabled-ruleset limits
+# (Firefox 115 allows 10 enabled rulesets; later Firefox allows 20; Chrome 50).
+RULESET_SHARD_SIZE = int(os.environ.get("NXTL_RULESET_SHARD_SIZE", "10000"))
+TRACKER_RULE_CAP = int(os.environ.get("NXTL_TRACKER_RULE_CAP", "12000"))
+
 OTHER = [
     "script",
     "xmlhttprequest",
@@ -104,61 +118,95 @@ def load_badware() -> list[tuple[str, str]]:
     return rows
 
 
-def main() -> None:
-    threats: list[dict] = []
-    next_id = 1
-    # Chromium gets one regex redirect so the warning page receives the test URL.
-    chrome_test = redirect(
-        next_id,
-        TEST_HOST,
-        15,
-        f"chrome-extension://{CHROME_ID}/warning.html#\\0",
-    )
-    firefox_test = redirect(next_id, TEST_HOST, 15)
-    next_id += 1
-    threats.append(block(next_id, TEST_HOST, 15))
-    next_id += 1
-    included = {"badware_doc": 0, "badware_all": 0, "tif": 0}
+def shard_rules(rules: list[dict], size: int) -> list[list[dict]]:
+    if size < 1:
+        raise SystemExit("ruleset shard size must be at least 1")
+    shards: list[list[dict]] = []
+    for start in range(0, len(rules), size):
+        chunk = []
+        for offset, rule in enumerate(rules[start : start + size], start=1):
+            item = dict(rule)
+            item["id"] = offset
+            chunk.append(item)
+        shards.append(chunk)
+    return shards or [[]]
 
-    def room(needed: int) -> bool:
-        return len(threats) + needed <= CAP
+
+def ruleset_id(index: int) -> str:
+    return "threats" if index == 0 else f"threats-{index + 1}"
+
+
+def shard_filename(target: str, index: int) -> str:
+    return f"threats.{target}.json" if index == 0 else f"threats.{target}.{index + 1}.json"
+
+
+def packed_filename(index: int) -> str:
+    return "threats.json" if index == 0 else f"threats-{index + 1}.json"
+
+
+def clear_previous_threat_shards() -> None:
+    for path in OUT.glob("threats.*.json"):
+        path.unlink()
+
+
+def append_host_rules(
+    rules: list[dict],
+    host: str,
+    *,
+    cap: int,
+    redirect_only: bool,
+) -> bool:
+    needed = 1 if redirect_only else 2
+    if len(rules) + needed > cap:
+        return False
+    next_id = len(rules) + 1
+    rules.append(redirect(next_id, host))
+    if not redirect_only:
+        rules.append(block(next_id + 1, host))
+    return True
+
+
+def main() -> None:
+    threat_cap = min(THREAT_RULE_CAP, STATIC_RULE_BUDGET)
+    chrome_rules: list[dict] = []
+    firefox_rules: list[dict] = []
+
+    chrome_rules.append(
+        redirect(
+            1,
+            TEST_HOST,
+            15,
+            f"chrome-extension://{CHROME_ID}/warning.html#\\0",
+        )
+    )
+    firefox_rules.append(redirect(1, TEST_HOST, 15))
+    chrome_rules.append(block(2, TEST_HOST, 15))
+    firefox_rules.append(block(2, TEST_HOST, 15))
+
+    included = {"badware_doc": 0, "badware_all": 0, "tif": 0}
+    skipped = {"badware_doc": 0, "badware_all": 0, "tif": 0}
 
     for host, tag in load_badware():
-        if tag == "doc":
-            if not room(1):
-                break
-            threats.append(redirect(next_id, host))
-            next_id += 1
-            included["badware_doc"] += 1
-        else:
-            if not room(2):
-                break
-            threats.append(redirect(next_id, host))
-            next_id += 1
-            threats.append(block(next_id, host))
-            next_id += 1
-            included["badware_all"] += 1
+        redirect_only = tag == "doc"
+        added = append_host_rules(chrome_rules, host, cap=threat_cap, redirect_only=redirect_only)
+        if not added:
+            skipped["badware_doc" if redirect_only else "badware_all"] += 1
+            continue
+        append_host_rules(firefox_rules, host, cap=threat_cap, redirect_only=redirect_only)
+        included["badware_doc" if redirect_only else "badware_all"] += 1
 
-    if len(threats) < CAP:
-        for host in (DATA / "tif-hosts.txt").read_text().splitlines():
-            if not host or not room(2):
-                break
-            threats.append(redirect(next_id, host))
-            next_id += 1
-            threats.append(block(next_id, host))
-            next_id += 1
-            included["tif"] += 1
+    for host in (DATA / "tif-hosts.txt").read_text().splitlines():
+        if not host:
+            continue
+        added = append_host_rules(chrome_rules, host, cap=threat_cap, redirect_only=False)
+        if not added:
+            skipped["tif"] += 1
+            break
+        append_host_rules(firefox_rules, host, cap=threat_cap, redirect_only=False)
+        included["tif"] += 1
 
-    chrome_rules = [chrome_test, *threats[1:]]
-    firefox_rules = [firefox_test, *threats[1:]]
-    # threats[0] is the block rule for the test host; index 0 in `threats` is the block because
-    # chrome_test was not inserted into threats. Rebuild explicitly.
-    # The list `threats` starts with the test block, then badware. chrome_test replaces nothing.
-    # firefox_rules above wrongly used threats[1:]. Fix:
-    chrome_rules = [chrome_test, *threats]
-    firefox_rules = [firefox_test, *threats]
-    if len(chrome_rules) > CAP:
-        raise SystemExit(f"threat rules {len(chrome_rules)} exceed {CAP}")
+    if len(chrome_rules) != len(firefox_rules):
+        raise SystemExit("chromium and firefox threat rule counts diverged")
 
     trackers = []
     tid = 1
@@ -207,7 +255,7 @@ def main() -> None:
         host = host.strip().lower()
         if not host or host in seen_trackers:
             continue
-        if len(trackers) >= 28000:
+        if len(trackers) >= TRACKER_RULE_CAP:
             break
         seen_trackers.add(host)
         trackers.append(block(tid, host, 8))
@@ -265,18 +313,59 @@ def main() -> None:
         }
     ]
 
-    (OUT / "threats.chromium.json").write_text(json.dumps(chrome_rules, separators=(",", ":")))
-    (OUT / "threats.firefox.json").write_text(json.dumps(firefox_rules, separators=(",", ":")))
+    reserved = len(cleaning) + len(dns_probe)
+    tracker_budget = max(0, STATIC_RULE_BUDGET - len(chrome_rules) - reserved)
+    if len(trackers) > tracker_budget:
+        trackers = trackers[:tracker_budget]
+
+    total_static = len(chrome_rules) + len(trackers) + reserved
+    if total_static > STATIC_RULE_BUDGET:
+        raise SystemExit(
+            f"static rules {total_static} exceed shared budget {STATIC_RULE_BUDGET}"
+        )
+
+    chrome_shards = shard_rules(chrome_rules, RULESET_SHARD_SIZE)
+    firefox_shards = shard_rules(firefox_rules, RULESET_SHARD_SIZE)
+    threat_rulesets = [
+        {
+            "id": ruleset_id(index),
+            "chromium": shard_filename("chromium", index),
+            "firefox": shard_filename("firefox", index),
+            "packed": packed_filename(index),
+            "rules": len(shard),
+        }
+        for index, shard in enumerate(chrome_shards)
+    ]
+
+    clear_previous_threat_shards()
+    for index, shard in enumerate(chrome_shards):
+        (OUT / shard_filename("chromium", index)).write_text(json.dumps(shard, separators=(",", ":")))
+    for index, shard in enumerate(firefox_shards):
+        (OUT / shard_filename("firefox", index)).write_text(json.dumps(shard, separators=(",", ":")))
     (OUT / "trackers.json").write_text(json.dumps(trackers, separators=(",", ":")))
     (OUT / "cleaning.json").write_text(json.dumps(cleaning, indent=2))
     (OUT / "dns-probe.json").write_text(json.dumps(dns_probe, indent=2))
     meta = {
         "threatRules": len(chrome_rules),
         "trackerRules": len(trackers),
-        "cap": CAP,
+        "cleaningRules": len(cleaning),
+        "dnsProbeRules": len(dns_probe),
+        "totalStaticRules": total_static,
+        "cap": threat_cap,
+        "staticRuleBudget": STATIC_RULE_BUDGET,
+        "rulesetShardSize": RULESET_SHARD_SIZE,
+        "threatRulesets": threat_rulesets,
+        "packedThreatFiles": [f"rules/{item['packed']}" for item in threat_rulesets],
         "testHost": TEST_HOST,
         "included": included,
-        "note": "Threat rules are the full qualifying badware host list plus a code-point prefix of HaGeZi TIF mini until 20000 rules. The manual checker uses the full TIF snapshot. Tracker rules are not malware verdicts.",
+        "skipped": skipped,
+        "note": (
+            "Threat rules are the full qualifying badware host list plus a code-point "
+            f"prefix of HaGeZi TIF mini until {threat_cap} rules. Rules are split across "
+            "enabled static rulesets. Tracker rules fill the remaining shared "
+            f"{STATIC_RULE_BUDGET}-rule budget used by Chromium and Firefox. The manual "
+            "checker uses the full TIF snapshot. Tracker rules are not malware verdicts."
+        ),
     }
     (OUT / "meta.json").write_text(json.dumps(meta, indent=2))
     print(json.dumps(meta))
