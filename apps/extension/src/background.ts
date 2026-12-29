@@ -1,8 +1,20 @@
 import { originException } from "../../../packages/core/src/origin";
 import { findLookalike } from "../../../packages/core/src/url/lookalike";
 
-const RULESETS = ["threats", "trackers", "cleaning"] as const;
 type ToggleKey = "blocking" | "trackers" | "cleaning" | "cosmetic";
+
+function declaredRulesetIds(): string[] {
+  const resources = chrome.runtime.getManifest()?.declarative_net_request?.rule_resources ?? [];
+  return resources.map((ruleset: { id: string }) => ruleset.id);
+}
+
+function threatRulesetIds(): string[] {
+  return declaredRulesetIds().filter((id) => id === "threats" || id.startsWith("threats-"));
+}
+
+function managedRulesetIds(): string[] {
+  return [...threatRulesetIds(), "trackers", "cleaning"];
+}
 
 interface PausedSite {
   host: string;
@@ -103,13 +115,14 @@ async function syncPausedRules(pausedSites: PausedSite[]) {
 async function applyRulesets() {
   const state = await stored();
   const enable: string[] = [];
-  if (state.blocking) enable.push("threats");
+  if (state.blocking) enable.push(...threatRulesetIds());
   if (state.trackers) enable.push("trackers");
   if (state.cleaning) enable.push("cleaning");
   const current: string[] = await chrome.declarativeNetRequest.getEnabledRulesets();
+  const managed = managedRulesetIds();
   await chrome.declarativeNetRequest.updateEnabledRulesets({
     enableRulesetIds: enable.filter((id: string) => !current.includes(id)),
-    disableRulesetIds: current.filter((id: string) => (RULESETS as readonly string[]).includes(id) && !enable.includes(id)),
+    disableRulesetIds: current.filter((id: string) => managed.includes(id) && !enable.includes(id)),
   });
   return { state };
 }
@@ -158,7 +171,7 @@ async function status(forHost?: string | null) {
 
   return {
     browser: locationApi() ? "chromium" : "firefox",
-    blockingEnabled: rulesets.includes("threats"),
+    blockingEnabled: threatRulesetIds().every((id) => rulesets.includes(id)),
     trackersEnabled: rulesets.includes("trackers"),
     cleaningEnabled: rulesets.includes("cleaning"),
     cosmeticEnabled: state.cosmetic,

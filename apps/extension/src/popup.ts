@@ -12,8 +12,17 @@ async function getReputation(): Promise<Reputation> {
   const tif = new Set<string>();
   if (typeof chrome !== "undefined" && chrome.runtime?.getURL) {
     try {
-      const res = await fetch(chrome.runtime.getURL("rules/threats.json"));
-      if (res.ok) {
+      let files = ["rules/threats.json"];
+      const metaRes = await fetch(chrome.runtime.getURL("rules/meta.json"));
+      if (metaRes.ok) {
+        const meta = await metaRes.json();
+        if (Array.isArray(meta.packedThreatFiles) && meta.packedThreatFiles.length) {
+          files = meta.packedThreatFiles;
+        }
+      }
+      for (const file of files) {
+        const res = await fetch(chrome.runtime.getURL(file));
+        if (!res.ok) continue;
         const rules = await res.json();
         for (const r of rules) {
           const filter: string = r.condition?.urlFilter || "";

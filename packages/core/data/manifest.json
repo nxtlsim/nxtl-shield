@@ -3,8 +3,8 @@
   "generatedFrom": "upstream files retrieved 2026-11-10; see docs/sources.md",
   "selection": {
     "badware": "Host anchors from uBlock uAssets badware.txt. Included when the rule has no options, or only doc/all plus an optional reason. Rules with domain=, to=, ipaddress=, or resource-type limits are omitted so Shield does not widen them. Tag doc = upstream $doc (document only). Tag all = whole-host anchor.",
-    "tif": "Every plain ||host^ anchor in HaGeZi TIF mini (no options, no path). The manual checker uses this full list. The extension uses a size-capped prefix; see apps/extension build.",
-    "trackers": "Host anchors from EasyList and EasyPrivacy that map cleanly to ||host^ declarativeNetRequest rules, plus a short list of major ad and tracker networks. Capped to stay within extension rule limits. Not used as a malware verdict.",
+    "tif": "Every plain ||host^ anchor in HaGeZi TIF mini (no options, no path). The manual checker uses this full list. The extension uses a size-capped prefix split across static rulesets; see apps/extension build.",
+    "trackers": "Host anchors from EasyList and EasyPrivacy that map cleanly to ||host^ declarativeNetRequest rules, plus a short list of major ad and tracker networks. The extension packs as many of these as fit in the shared 30,000 static-rule budget after threat rules. Not used as a malware verdict.",
     "omittedBadwareRules": 19
   },
   "sources": [

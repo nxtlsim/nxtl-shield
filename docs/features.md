@@ -16,7 +16,7 @@ Shield runs in your browser. A few protections need the extension or a setting y
 | NXTL eSIM guidance | Works in the browser | Optional paid connection. Live plan prices are fetched only when you look them up. |
 | Reports, theme, install | Works in the browser | History stays on the device and is redacted. |
 | Encrypted DNS | Needs setup | You install a profile or change a setting. Shield does not run a resolver. |
-| Browser threat blocking | Needs the extension | Turn it on in the extension. The manual checker uses the fuller list. |
+| Browser threat blocking | Needs the extension | Turn it on in the extension. The manual checker uses the fuller list. Chromium and Firefox share a 30,000 static-rule budget. |
 | Tracker domains | Needs the extension | Off until you enable it. Not a full ad blocker. |
 | Link cleaning in the browser | Needs the extension | Same conservative parameter list as the page. |
 | Cookie-banner hiding | Needs the extension | Hides some banners. It does not reject consent. |
